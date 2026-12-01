@@ -75,7 +75,7 @@ export default function SourcesPage() {
 
       {archived.length > 0 && (
         <div className="space-y-3">
-          <Button variant="link" className="px-0" onClick={() => setShowArchived((v) => !v)}>
+          <Button variant="link" className="px-0 text-amber-700 dark:text-amber-400" onClick={() => setShowArchived((v) => !v)}>
             {showArchived ? "Ẩn" : "Xem"} {archived.length} nguồn đã ẩn
           </Button>
           {showArchived && <div className="grid gap-3 md:grid-cols-2">{archived.map(row)}</div>}

@@ -51,7 +51,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               href={item.href}
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
-                isActive(item.href) ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                isActive(item.href)
+                  ? "bg-primary/20 font-medium text-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
               <item.icon className="size-4" />
@@ -136,7 +138,7 @@ function MobileLink({ item, active }: { item: NavItem; active: boolean }) {
       href={item.href}
       className={cn(
         "flex flex-col items-center gap-0.5 py-2 text-[11px]",
-        active ? "font-medium text-foreground" : "text-muted-foreground",
+        active ? "font-medium text-amber-700 dark:text-amber-400" : "text-muted-foreground",
       )}
     >
       <item.icon className="size-5" />

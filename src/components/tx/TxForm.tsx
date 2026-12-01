@@ -207,7 +207,7 @@ export function TxForm({ target, onDone }: { target: FormTarget; onDone: () => v
               type="button"
               variant="link"
               size="sm"
-              className="h-auto px-0"
+              className="h-auto px-0 text-amber-700 dark:text-amber-400"
               onClick={() => set({ amount: formatVndInput(String(debtRemaining(selectedDebt))) })}
             >
               Trả hết {formatVnd(debtRemaining(selectedDebt))}

@@ -109,7 +109,7 @@ export default function OverviewPage() {
         <CardHeader>
           <CardTitle className="text-sm font-normal text-muted-foreground">Giao dịch gần đây</CardTitle>
           <CardAction>
-            <Link href="/giao-dich" className="text-sm text-primary hover:underline">
+            <Link href="/giao-dich" className="text-sm font-medium text-amber-700 hover:underline dark:text-amber-400">
               Xem tất cả
             </Link>
           </CardAction>
