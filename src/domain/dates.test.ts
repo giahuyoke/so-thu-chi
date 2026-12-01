@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dayKey, monthKey, monthRange, todayVN, weekRange } from "./dates";
+import {
+  addDays,
+  dayKey,
+  formatDateTimeVN,
+  formatDateVN,
+  formatMonthVN,
+  monthKey,
+  monthRange,
+  shiftMonth,
+  todayVN,
+  weekdayVN,
+  weekRange,
+} from "./dates";
 
 describe("todayVN", () => {
   it("dùng múi giờ Asia/Ho_Chi_Minh (UTC+7)", () => {
@@ -35,5 +47,30 @@ describe("monthRange", () => {
     expect(monthRange("2026-02")).toEqual({ start: "2026-02-01", end: "2026-02-28" });
     expect(monthRange("2028-02")).toEqual({ start: "2028-02-01", end: "2028-02-29" });
     expect(monthRange("2026-12")).toEqual({ start: "2026-12-01", end: "2026-12-31" });
+  });
+});
+
+describe("định dạng hiển thị", () => {
+  it("thứ trong tuần", () => {
+    expect(weekdayVN("2026-12-01")).toBe("Thứ Ba");
+    expect(weekdayVN("2026-12-06")).toBe("Chủ nhật");
+  });
+  it("ngày dd/MM/yyyy", () => {
+    expect(formatDateVN("2026-12-01")).toBe("01/12/2026");
+  });
+  it("giờ phút theo giờ Việt Nam", () => {
+    expect(formatDateTimeVN(new Date("2026-12-01T07:30:00Z"))).toBe("14:30 01/12/2026");
+    expect(formatDateTimeVN(new Date("2026-12-01T17:05:00Z"))).toBe("00:05 02/12/2026");
+  });
+  it("tên tháng", () => {
+    expect(formatMonthVN("2026-03")).toBe("Tháng 3/2026");
+  });
+});
+
+describe("shiftMonth", () => {
+  it("lùi/tiến qua ranh giới năm", () => {
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2026-05", 0)).toBe("2026-05");
   });
 });

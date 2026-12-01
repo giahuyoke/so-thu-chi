@@ -48,3 +48,38 @@ export function monthRange(month: string): DateRange {
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
   return { start: `${month}-01`, end: `${month}-${pad(lastDay)}` };
 }
+
+const WEEKDAYS = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+
+export function weekdayVN(date: string): string {
+  return WEEKDAYS[parseDateKey(date).getUTCDay()];
+}
+
+export function formatDateVN(date: string): string {
+  const [y, m, d] = date.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+export function formatDateTimeVN(d: Date): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hourCycle: "h23",
+  }).formatToParts(d);
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("hour")}:${get("minute")} ${get("day")}/${get("month")}/${get("year")}`;
+}
+
+export function shiftMonth(month: string, n: number): string {
+  const [y, m] = month.split("-").map(Number);
+  return toDateKey(new Date(Date.UTC(y, m - 1 + n, 1))).slice(0, 7);
+}
+
+export function formatMonthVN(month: string): string {
+  const [y, m] = month.split("-");
+  return `Tháng ${Number(m)}/${y}`;
+}
