@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatVnd, formatVndInput, parseVndInput } from "./money";
+import { formatCompactVnd, formatVnd, formatVndInput, parseVndInput } from "./money";
 
 describe("formatVnd", () => {
   it("dùng dấu chấm phân cách hàng nghìn và hậu tố đ", () => {
@@ -25,5 +25,16 @@ describe("formatVndInput", () => {
   it("định dạng lại chuỗi đang gõ", () => {
     expect(formatVndInput("1500000")).toBe("1.500.000");
     expect(formatVndInput("")).toBe("");
+  });
+});
+
+describe("formatCompactVnd", () => {
+  it("viết gọn cho ô lịch", () => {
+    expect(formatCompactVnd(15000000)).toBe("15tr");
+    expect(formatCompactVnd(1500000)).toBe("1,5tr");
+    expect(formatCompactVnd(60000)).toBe("60k");
+    expect(formatCompactVnd(1100)).toBe("1,1k");
+    expect(formatCompactVnd(500)).toBe("500");
+    expect(formatCompactVnd(1234567890)).toBe("1,2 tỷ");
   });
 });
