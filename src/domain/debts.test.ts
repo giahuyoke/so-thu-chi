@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deleteBlockReason, openDebts, restoreBlockReason } from "./debts";
+import { deleteBlockReason, isOverdue, openDebts, restoreBlockReason } from "./debts";
 import type { Debt } from "./types";
 
 const debt = (p: Partial<Debt>): Debt => ({
@@ -39,5 +39,14 @@ describe("restoreBlockReason", () => {
     expect(restoreBlockReason({ type: "repay" }, undefined)).toMatch(/khoản nợ/);
     expect(restoreBlockReason({ type: "collect" }, debt({}))).toBeNull();
     expect(restoreBlockReason({ type: "expense" }, undefined)).toBeNull();
+  });
+});
+
+describe("isOverdue", () => {
+  it("quá hạn khi còn nợ và hạn trả trước hôm nay", () => {
+    expect(isOverdue(debt({ dueDate: "2026-11-30" }), "2026-12-01")).toBe(true);
+    expect(isOverdue(debt({ dueDate: "2026-12-01" }), "2026-12-01")).toBe(false);
+    expect(isOverdue(debt({ dueDate: "2026-11-30", paid: 100 }), "2026-12-01")).toBe(false);
+    expect(isOverdue(debt({ dueDate: null }), "2026-12-01")).toBe(false);
   });
 });
