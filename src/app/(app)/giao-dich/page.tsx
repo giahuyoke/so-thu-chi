@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { NativeSelect } from "@/components/kit/NativeSelect";
 import { Segmented } from "@/components/kit/Segmented";
@@ -41,7 +41,17 @@ function TransactionsView() {
   const [to, setTo] = useState(() => todayVN());
   const [group, setGroup] = useState("all");
   const [categoryId, setCategoryId] = useState("");
-  const [sourceId, setSourceId] = useState(() => params.get("nguon") ?? "");
+  const router = useRouter();
+  const pathname = usePathname();
+  // Bộ lọc nguồn lấy trực tiếp từ URL (?nguon=...) để luôn khớp khi chuyển trang, bấm Back hoặc chia sẻ link.
+  const sourceId = params.get("nguon") ?? "";
+  function setSourceId(id: string) {
+    const next = new URLSearchParams(params.toString());
+    if (id) next.set("nguon", id);
+    else next.delete("nguon");
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
   const [member, setMember] = useState("");
   const [q, setQ] = useState("");
 
