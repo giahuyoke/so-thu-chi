@@ -4,6 +4,7 @@ import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { NativeSelect } from "@/components/kit/NativeSelect";
+import { Segmented } from "@/components/kit/Segmented";
 import { TxDayList } from "@/components/tx/TxDayList";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,13 +36,19 @@ function TransactionsView() {
   const params = useSearchParams();
   const { sources, categories, members } = useData();
   const [month, setMonth] = useState(() => monthKey(todayVN()));
+  const [mode, setMode] = useState<"month" | "range">("month");
+  const [from, setFrom] = useState(() => monthRange(monthKey(todayVN())).start);
+  const [to, setTo] = useState(() => todayVN());
   const [group, setGroup] = useState("all");
   const [categoryId, setCategoryId] = useState("");
   const [sourceId, setSourceId] = useState(() => params.get("nguon") ?? "");
   const [member, setMember] = useState("");
   const [q, setQ] = useState("");
 
-  const range = useMemo(() => monthRange(month), [month]);
+  const range = useMemo(() => {
+    if (mode === "month") return monthRange(month);
+    return from <= to ? { start: from, end: to } : { start: to, end: from };
+  }, [mode, month, from, to]);
   const { data, loading } = useTransactions(range);
   const list = filterTxs(data, { types: TYPE_GROUPS[group].types, categoryId, sourceId, member, q });
   const income = list.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
@@ -51,7 +58,19 @@ function TransactionsView() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Giao dịch</h1>
-        <div className="flex items-center gap-1">
+        <Segmented
+          options={[
+            { value: "month", label: "Theo tháng" },
+            { value: "range", label: "Khoảng ngày" },
+          ]}
+          value={mode}
+          onChange={setMode}
+          className="w-56"
+        />
+      </div>
+
+      {mode === "month" ? (
+        <div className="flex items-center justify-center gap-1">
           <Button variant="ghost" size="icon" aria-label="Tháng trước" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
             <ChevronLeft />
           </Button>
@@ -60,7 +79,13 @@ function TransactionsView() {
             <ChevronRight />
           </Button>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+          <Input type="date" aria-label="Từ ngày" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} className="w-40" />
+          <span className="text-muted-foreground">đến</span>
+          <Input type="date" aria-label="Đến ngày" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} className="w-40" />
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
         <div className="relative col-span-2 md:col-span-1">
