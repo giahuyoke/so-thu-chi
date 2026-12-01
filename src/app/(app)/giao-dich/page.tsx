@@ -1,0 +1,109 @@
+"use client";
+
+import { Suspense, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { NativeSelect } from "@/components/kit/NativeSelect";
+import { TxDayList } from "@/components/tx/TxDayList";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { formatMonthVN, monthKey, monthRange, shiftMonth, todayVN } from "@/domain/dates";
+import { filterTxs } from "@/domain/filters";
+import { formatVnd } from "@/domain/money";
+import type { TxType } from "@/domain/types";
+import { useData } from "@/lib/data/DataProvider";
+import { useTransactions } from "@/lib/data/hooks";
+
+const TYPE_GROUPS: Record<string, { label: string; types: TxType[] }> = {
+  all: { label: "Tất cả loại", types: [] },
+  expense: { label: "Chi", types: ["expense"] },
+  income: { label: "Thu", types: ["income"] },
+  transfer: { label: "Chuyển tiền", types: ["transfer"] },
+  debt: { label: "Nợ", types: ["lend", "borrow", "collect", "repay"] },
+  adjust: { label: "Điều chỉnh", types: ["adjust"] },
+};
+
+export default function TransactionsPage() {
+  return (
+    <Suspense fallback={null}>
+      <TransactionsView />
+    </Suspense>
+  );
+}
+
+function TransactionsView() {
+  const params = useSearchParams();
+  const { sources, categories, members } = useData();
+  const [month, setMonth] = useState(() => monthKey(todayVN()));
+  const [group, setGroup] = useState("all");
+  const [categoryId, setCategoryId] = useState("");
+  const [sourceId, setSourceId] = useState(() => params.get("nguon") ?? "");
+  const [member, setMember] = useState("");
+  const [q, setQ] = useState("");
+
+  const range = useMemo(() => monthRange(month), [month]);
+  const { data, loading } = useTransactions(range);
+  const list = filterTxs(data, { types: TYPE_GROUPS[group].types, categoryId, sourceId, member, q });
+  const income = list.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
+  const expense = list.reduce((s, t) => s + (t.type === "expense" ? t.amount : 0) + (t.fee ?? 0), 0);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">Giao dịch</h1>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon" aria-label="Tháng trước" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
+            <ChevronLeft />
+          </Button>
+          <span className="min-w-28 text-center text-sm font-medium">{formatMonthVN(month)}</span>
+          <Button variant="ghost" size="icon" aria-label="Tháng sau" onClick={() => setMonth((m) => shiftMonth(m, 1))}>
+            <ChevronRight />
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+        <div className="relative col-span-2 md:col-span-1">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input placeholder="Tìm ghi chú" value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
+        </div>
+        <NativeSelect value={group} onChange={(e) => setGroup(e.target.value)} aria-label="Loại">
+          {Object.entries(TYPE_GROUPS).map(([k, g]) => (
+            <option key={k} value={k}>{g.label}</option>
+          ))}
+        </NativeSelect>
+        <NativeSelect value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label="Hạng mục">
+          <option value="">Tất cả hạng mục</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.kind === "income" ? "Thu" : "Chi"}: {c.name}
+            </option>
+          ))}
+        </NativeSelect>
+        <NativeSelect value={sourceId} onChange={(e) => setSourceId(e.target.value)} aria-label="Nguồn tiền">
+          <option value="">Tất cả nguồn</option>
+          {sources.map((s) => (
+            <option key={s.id} value={s.id}>{s.name}</option>
+          ))}
+        </NativeSelect>
+        <NativeSelect value={member} onChange={(e) => setMember(e.target.value)} aria-label="Người nhập">
+          <option value="">Mọi người</option>
+          {Object.values(members).map((m) => (
+            <option key={m.email} value={m.email}>{m.name}</option>
+          ))}
+        </NativeSelect>
+      </div>
+
+      <div className="flex gap-4 px-2 text-sm tabular-nums">
+        <span>Thu: <b className="text-emerald-600">{formatVnd(income)}</b></span>
+        <span>Chi: <b className="text-rose-600">{formatVnd(expense)}</b></span>
+      </div>
+
+      {loading ? (
+        <p className="py-10 text-center text-sm text-muted-foreground">Đang tải…</p>
+      ) : (
+        <TxDayList txs={list} emptyText="Không có giao dịch phù hợp" />
+      )}
+    </div>
+  );
+}
