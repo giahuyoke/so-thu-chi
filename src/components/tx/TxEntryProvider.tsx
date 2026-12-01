@@ -2,12 +2,13 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Sheet } from "@/components/kit/Sheet";
+import type { TxFormState } from "@/domain/form";
 import type { Transaction, TxType } from "@/domain/types";
 import { TxDetail } from "./TxDetail";
 import { TxForm, type FormTarget } from "./TxForm";
 
 interface TxEntryApi {
-  openNew: (type?: TxType) => void;
+  openNew: (type?: TxType, prefill?: Partial<TxFormState>) => void;
   openEdit: (tx: Transaction) => void;
   openDetail: (tx: Transaction) => void;
 }
@@ -20,9 +21,9 @@ export function TxEntryProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<TxEntryApi>(
     () => ({
-      openNew: (type = "expense") => {
+      openNew: (type = "expense", prefill) => {
         setDetail(null);
-        setForm({ kind: "new", type });
+        setForm({ kind: "new", type, prefill });
       },
       openEdit: (tx) => {
         setDetail(null);
@@ -40,7 +41,7 @@ export function TxEntryProvider({ children }: { children: ReactNode }) {
       if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
       if (document.querySelector("[role='dialog'], [role='alertdialog']")) return;
       e.preventDefault();
-      api.openNew();
+      api.openNew("expense");
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

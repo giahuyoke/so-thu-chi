@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth/AuthProvider";
 
 export default function LoginPage() {
-  const { status, deniedEmail, signIn } = useAuth();
+  const { status, deniedEmail, signIn, startDemo } = useAuth();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
 
@@ -40,6 +40,15 @@ export default function LoginPage() {
           <Button className="w-full" size="lg" onClick={handleSignIn} disabled={status === "loading"}>
             Đăng nhập bằng Google
           </Button>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" /> hoặc <span className="h-px flex-1 bg-border" />
+          </div>
+          <Button className="w-full" size="lg" variant="outline" onClick={startDemo}>
+            Dùng thử (không cần đăng nhập)
+          </Button>
+          <p className="text-center text-xs text-muted-foreground">
+            Bản dùng thử lưu dữ liệu ngay trên trình duyệt này, tách riêng với sổ thật.
+          </p>
         </CardContent>
       </Card>
     </main>

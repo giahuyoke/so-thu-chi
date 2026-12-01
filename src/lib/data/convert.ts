@@ -1,5 +1,6 @@
-import type { DocumentData, QueryDocumentSnapshot, Timestamp } from "firebase/firestore";
+import type { Timestamp } from "firebase/firestore";
 import type { Debt, Transaction, TxData } from "@/domain/types";
+import type { DocResult } from "./localStore";
 
 function toDate(v: unknown): Date | null {
   if (v instanceof Date) return v;
@@ -7,33 +8,31 @@ function toDate(v: unknown): Date | null {
   return null;
 }
 
-export function toTransaction(d: QueryDocumentSnapshot<DocumentData>): Transaction {
-  const x = d.data();
+export function toTransaction({ id, data: x }: DocResult): Transaction {
   return {
-    ...(x as TxData),
-    id: d.id,
-    createdBy: x.createdBy,
+    ...(x as unknown as TxData),
+    id,
+    createdBy: x.createdBy as string,
     createdAt: toDate(x.createdAt) ?? new Date(0),
-    updatedBy: x.updatedBy,
+    updatedBy: x.updatedBy as string,
     updatedAt: toDate(x.updatedAt) ?? new Date(0),
     deletedAt: toDate(x.deletedAt),
-    deletedBy: x.deletedBy ?? null,
+    deletedBy: (x.deletedBy as string | null | undefined) ?? null,
   };
 }
 
-export function toDebt(d: QueryDocumentSnapshot<DocumentData>): Debt {
-  const x = d.data();
+export function toDebt({ id, data: x }: DocResult): Debt {
   return {
-    id: d.id,
-    direction: x.direction,
-    person: x.person,
-    principal: x.principal,
-    paid: x.paid ?? 0,
-    date: x.date,
-    dueDate: x.dueDate ?? null,
-    note: x.note ?? "",
+    id,
+    direction: x.direction as Debt["direction"],
+    person: x.person as string,
+    principal: x.principal as number,
+    paid: (x.paid as number | undefined) ?? 0,
+    date: x.date as string,
+    dueDate: (x.dueDate as string | null | undefined) ?? null,
+    note: (x.note as string | undefined) ?? "",
     deleted: !!x.deleted,
-    createdBy: x.createdBy,
+    createdBy: x.createdBy as string,
     createdAt: toDate(x.createdAt) ?? new Date(0),
   };
 }
