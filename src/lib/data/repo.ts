@@ -3,14 +3,16 @@
 import { collection, doc, getDocs, query, where } from "firebase/firestore";
 import { toast } from "sonner";
 import { buildAdjust } from "@/domain/adjust";
+import { planAddCategory, planMoveCategory, planUpdateCategory, type CategoryPatch, type NewCategoryInput } from "@/domain/categories";
+import { planRecompute } from "@/domain/recompute";
 import { deleteBlockReason, restoreBlockReason } from "@/domain/debts";
 import { planAddSource, planUpdateSource, type NewSourceInput, type SourcePatch } from "@/domain/sources";
 import { isExpired } from "@/domain/trash";
-import type { Debt, Source, Transaction, TxData } from "@/domain/types";
+import type { Category, Debt, Member, Source, Transaction, TxData } from "@/domain/types";
 import { planCreate, planDelete, planPurge, planRestore, planUpdate, type Meta, type Write } from "@/domain/writes";
 import { applyWrites } from "@/lib/firebase/apply";
 import { firebaseAuth, firestore } from "@/lib/firebase/client";
-import { toTransaction } from "./convert";
+import { toDebt, toTransaction } from "./convert";
 
 export type CommitStatus = "synced" | "queued";
 
@@ -105,4 +107,38 @@ export function adjustSource(
 
 export function savedMessage(status: CommitStatus, done = "Đã lưu"): string {
   return status === "queued" ? "Đã lưu, sẽ đồng bộ khi có mạng" : done;
+}
+
+export function addCategory(input: NewCategoryInput, order: number): Promise<CommitStatus> {
+  return commit(planAddCategory(newId("categories"), input, order));
+}
+
+export function updateCategory(id: string, patch: CategoryPatch): Promise<CommitStatus> {
+  return commit(planUpdateCategory(id, patch));
+}
+
+export function moveCategory(list: Category[], id: string, dir: -1 | 1): Promise<CommitStatus> | null {
+  const writes = planMoveCategory(list, id, dir);
+  return writes.length ? commit(writes) : null;
+}
+
+export function updateMembers(members: Member[]): Promise<CommitStatus> {
+  return commit([{ kind: "merge", path: "config/app", data: { members } }]);
+}
+
+/** Đọc toàn bộ dữ liệu, tính lại số dư/thống kê/nợ và ghi phần khác biệt. Trả về danh sách thay đổi. */
+export async function runRecompute(): Promise<string[]> {
+  const db = firestore();
+  const [sources, debts, stats, txs] = await Promise.all(
+    ["sources", "debts", "stats", "transactions"].map((c) => getDocs(collection(db, c))),
+  );
+  const { writes, changes } = planRecompute({
+    sources: sources.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Source, "id">) })),
+    debts: debts.docs.map(toDebt),
+    stats: Object.fromEntries(stats.docs.map((d) => [d.id, d.data()])),
+    txs: txs.docs.map(toTransaction),
+  });
+  // Batch Firestore tối đa 500 thao tác; chia lô cho an toàn.
+  for (let i = 0; i < writes.length; i += 400) await commit(writes.slice(i, i + 400));
+  return changes;
 }

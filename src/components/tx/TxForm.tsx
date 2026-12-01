@@ -23,7 +23,9 @@ import { useData } from "@/lib/data/DataProvider";
 import { createTx, savedMessage, updateTx } from "@/lib/data/repo";
 import { cn } from "@/lib/utils";
 
-export type FormTarget = { kind: "new"; type: TxType } | { kind: "edit"; tx: Transaction };
+export type FormTarget =
+  | { kind: "new"; type: TxType; prefill?: Partial<TxFormState> }
+  | { kind: "edit"; tx: Transaction };
 
 const TABS: { value: EntryTab; label: string }[] = [
   { value: "expense", label: "Chi" },
@@ -50,9 +52,9 @@ export function TxForm({ target, onDone }: { target: FormTarget; onDone: () => v
   const { sources, categories, debts, debtMap } = useData();
   const editing = target.kind === "edit" ? target.tx : null;
   const [s, setS] = useState<TxFormState>(() =>
-    editing
-      ? txToForm(editing, editing.debtId ? debtMap[editing.debtId] : undefined)
-      : emptyForm(target.kind === "new" ? target.type : "expense", todayVN()),
+    target.kind === "edit"
+      ? txToForm(target.tx, target.tx.debtId ? debtMap[target.tx.debtId] : undefined)
+      : { ...emptyForm(target.type, todayVN()), ...target.prefill },
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);

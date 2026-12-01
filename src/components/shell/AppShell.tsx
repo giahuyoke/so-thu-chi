@@ -3,7 +3,10 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ListOrdered, LogOut, Menu, Plus, Trash2, Wallet, WifiOff, type LucideIcon } from "lucide-react";
+import {
+  CalendarDays, ChartColumn, HandCoins, LayoutDashboard, ListOrdered, LogOut, Menu, Plus, Settings, Trash2, Wallet, WifiOff,
+  type LucideIcon,
+} from "lucide-react";
 import { MemberDot } from "@/components/kit/MemberDot";
 import { Sheet } from "@/components/kit/Sheet";
 import { useTxEntry } from "@/components/tx/TxEntryProvider";
@@ -21,10 +24,20 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { href: "/", label: "Tổng quan", icon: LayoutDashboard },
+  { href: "/lich", label: "Lịch", icon: CalendarDays },
+  { href: "/bao-cao", label: "Báo cáo", icon: ChartColumn },
   { href: "/giao-dich", label: "Giao dịch", icon: ListOrdered },
+  { href: "/khoan-no", label: "Khoản nợ", icon: HandCoins },
   { href: "/nguon-tien", label: "Nguồn tiền", icon: Wallet },
   { href: "/thung-rac", label: "Thùng rác", icon: Trash2 },
+  { href: "/cai-dat", label: "Cài đặt", icon: Settings },
 ];
+
+const byHref = (href: string) => NAV.find((n) => n.href === href)!;
+/** Menu dưới đáy điện thoại: Tổng quan, Lịch, [+], Báo cáo, Thêm. */
+const MOBILE_LEFT = [byHref("/"), byHref("/lich")];
+const MOBILE_RIGHT = byHref("/bao-cao");
+const MORE = ["/giao-dich", "/khoan-no", "/nguon-tien", "/thung-rac", "/cai-dat"].map(byHref);
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -87,7 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
-        {[NAV[0], NAV[1]].map((item) => (
+        {MOBILE_LEFT.map((item) => (
           <MobileLink key={item.href} item={item} active={isActive(item.href)} />
         ))}
         <div className="flex items-center justify-center">
@@ -100,7 +113,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Plus className="size-6" />
           </button>
         </div>
-        <MobileLink item={NAV[2]} active={isActive(NAV[2].href)} />
+        <MobileLink item={MOBILE_RIGHT} active={isActive(MOBILE_RIGHT.href)} />
         <button
           type="button"
           onClick={() => setMoreOpen(true)}
@@ -112,13 +125,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <Sheet open={moreOpen} onOpenChange={setMoreOpen} title="Thêm">
         <div className="space-y-1">
-          <Link
-            href="/thung-rac"
-            onClick={() => setMoreOpen(false)}
-            className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-muted"
-          >
-            <Trash2 className="size-4" /> Thùng rác
-          </Link>
+          {MORE.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => setMoreOpen(false)}
+              className={cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-muted",
+                isActive(item.href) && "bg-primary/20 font-medium",
+              )}
+            >
+              <item.icon className="size-4" /> {item.label}
+            </Link>
+          ))}
           <button
             type="button"
             onClick={signOut}

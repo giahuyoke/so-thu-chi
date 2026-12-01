@@ -150,3 +150,31 @@ export function useTrash(): Live<Transaction[]> {
     NONE,
   );
 }
+
+/** Giao dịch chưa xóa từ ngày `start` đến nay (dùng cho báo cáo). */
+export function useTransactionsFrom(start: string): Live<Transaction[]> {
+  return useSnapshot<Transaction[]>(
+    `txFrom:${start}`,
+    (next, fail) =>
+      onSnapshot(
+        query(collection(firestore(), "transactions"), where("date", ">=", start), orderBy("date", "desc")),
+        (s) => next(s.docs.map(toTransaction).filter((t) => !t.deletedAt).sort(byNewest)),
+        fail,
+      ),
+    NONE,
+  );
+}
+
+/** Mọi lần trả nợ (collect/repay) chưa xóa. */
+export function useDebtPayments(): Live<Transaction[]> {
+  return useSnapshot<Transaction[]>(
+    "debtPayments",
+    (next, fail) =>
+      onSnapshot(
+        query(collection(firestore(), "transactions"), where("type", "in", ["collect", "repay"])),
+        (s) => next(s.docs.map(toTransaction).filter((t) => !t.deletedAt).sort(byNewest)),
+        fail,
+      ),
+    NONE,
+  );
+}
