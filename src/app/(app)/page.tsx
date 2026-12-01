@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowLeftRight, HandCoins, Minus, Plus } from "lucide-react";
 import { TxRow } from "@/components/tx/TxRow";
 import { useTxEntry } from "@/components/tx/TxEntryProvider";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMonthVN, monthKey, todayVN } from "@/domain/dates";
 import { formatVnd } from "@/domain/money";
 import { cashOnHand, debtTotals } from "@/domain/overview";
@@ -106,11 +106,13 @@ export default function OverviewPage() {
       </Card>
 
       <Card>
-        <CardHeader className="flex-row items-center justify-between">
+        <CardHeader>
           <CardTitle className="text-sm font-normal text-muted-foreground">Giao dịch gần đây</CardTitle>
-          <Link href="/giao-dich" className="text-sm text-primary hover:underline">
-            Xem tất cả
-          </Link>
+          <CardAction>
+            <Link href="/giao-dich" className="text-sm text-primary hover:underline">
+              Xem tất cả
+            </Link>
+          </CardAction>
         </CardHeader>
         <CardContent className="px-2">
           {recent.data.length === 0 && !recent.loading && (

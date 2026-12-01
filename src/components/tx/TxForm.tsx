@@ -56,7 +56,15 @@ export function TxForm({ target, onDone }: { target: FormTarget; onDone: () => v
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const set = (patch: Partial<TxFormState>) => setS((prev) => ({ ...prev, ...patch }));
+  const set = (patch: Partial<TxFormState>) => {
+    setS((prev) => ({ ...prev, ...patch }));
+    // Bỏ lỗi của các field vừa được sửa.
+    setErrors((prev) => {
+      const next = { ...prev };
+      for (const key of Object.keys(patch)) delete next[key];
+      return next;
+    });
+  };
 
   const keepSource = (id: string) => editing && (id === editing.fromSourceId || id === editing.toSourceId);
   const sourceOptions = sources.filter((x) => !x.archived || keepSource(x.id));

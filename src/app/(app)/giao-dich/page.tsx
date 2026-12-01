@@ -74,10 +74,16 @@ function TransactionsView() {
         </NativeSelect>
         <NativeSelect value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label="Hạng mục">
           <option value="">Tất cả hạng mục</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.kind === "income" ? "Thu" : "Chi"}: {c.name}
-            </option>
+          {(["expense", "income"] as const).map((kind) => (
+            <optgroup key={kind} label={kind === "expense" ? "Chi" : "Thu"}>
+              {categories
+                .filter((c) => c.kind === kind)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </optgroup>
           ))}
         </NativeSelect>
         <NativeSelect value={sourceId} onChange={(e) => setSourceId(e.target.value)} aria-label="Nguồn tiền">
