@@ -54,7 +54,7 @@ describe("planCreate", () => {
         dueDate: null, note: "", deleted: false, createdBy: meta.email, createdAt: meta.now,
       },
     });
-    const txWrite = ws.find((w) => w.path === "transactions/t2") as { data: TxData };
+    const txWrite = ws.find((w) => w.path === "transactions/t2") as unknown as { data: TxData };
     expect(txWrite.data.debtId).toBe("d1");
   });
 
@@ -94,7 +94,7 @@ describe("planUpdate", () => {
     const old = stored({ type: "lend", amount: 1000000, fee: 0, fromSourceId: "v", debtId: "d1", date: "2026-12-01", note: "" });
     const ws = planUpdate(old, { type: "lend", amount: 1200000, fee: 0, fromSourceId: "v", date: "2026-12-01", note: "x" }, later);
     expect(ws).toContainEqual({ kind: "merge", path: "debts/d1", data: { principal: 1200000, date: "2026-12-01", note: "x" } });
-    const txWrite = ws.find((w) => w.path === "transactions/t1") as { data: TxData };
+    const txWrite = ws.find((w) => w.path === "transactions/t1") as unknown as { data: TxData };
     expect(txWrite.data.debtId).toBe("d1");
   });
 
