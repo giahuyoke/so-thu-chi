@@ -10,6 +10,8 @@ type Status = "loading" | "signed-out" | "denied" | "allowed";
 interface AuthState {
   status: Status;
   user: User | null;
+  /** Email vừa bị từ chối quyền truy cập (để trang đăng nhập báo lỗi). */
+  deniedEmail: string | null;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -19,6 +21,7 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
   const [user, setUser] = useState<User | null>(null);
+  const [deniedEmail, setDeniedEmail] = useState<string | null>(null);
 
   useEffect(() => {
     return onAuthStateChanged(firebaseAuth(), async (u) => {
@@ -38,9 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setStatus("allowed");
           return;
         }
-        try {
-          sessionStorage.setItem("so-thu-chi:denied", u.email ?? "");
-        } catch {}
+        setDeniedEmail(u.email ?? "");
         setStatus("denied");
         await fbSignOut(firebaseAuth());
       }
@@ -50,7 +51,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthState = {
     status,
     user,
+    deniedEmail,
     signIn: async () => {
+      setDeniedEmail(null);
       await signInWithPopup(firebaseAuth(), googleProvider);
     },
     signOut: () => fbSignOut(firebaseAuth()),
