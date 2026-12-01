@@ -9,11 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DEFAULT_SOURCES } from "@/domain/defaults";
 import { formatVndInput, parseVndInput } from "@/domain/money";
-import { planSetup, type SetupSourceInput } from "@/domain/setup";
+import type { SetupSourceInput } from "@/domain/setup";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useSources } from "@/lib/data/hooks";
-import { applyWrites } from "@/lib/firebase/apply";
-import { firestore } from "@/lib/firebase/client";
+import { setupBook } from "@/lib/data/repo";
 
 interface Row {
   id: string;
@@ -60,10 +59,9 @@ export default function SetupPage() {
     }
     setSaving(true);
     try {
-      const writes = planSetup(
+      await setupBook(
         named.map((r, i) => ({ id: ids[i], name: r.name.trim(), type: r.type, openingBalance: parseVndInput(r.balance) })),
       );
-      await applyWrites(firestore(), writes);
       router.replace("/");
     } catch (e) {
       toast.error(`Lưu không thành công: ${(e as Error).message}`);

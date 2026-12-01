@@ -42,7 +42,9 @@ const MORE = ["/giao-dich", "/khoan-no", "/nguon-tien", "/thung-rac", "/cai-dat"
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { openNew } = useTxEntry();
-  const { user, signOut } = useAuth();
+  const { user, mode, signOut } = useAuth();
+  const demo = mode === "demo";
+  const signOutLabel = demo ? "Thoát dùng thử" : "Đăng xuất";
   const { members } = useData();
   const online = useOnline();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -85,12 +87,20 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="truncate">{members[email]?.name ?? user?.displayName}</span>
           </div>
           <Button variant="ghost" className="w-full justify-start" onClick={signOut}>
-            <LogOut /> Đăng xuất
+            <LogOut /> {signOutLabel}
           </Button>
         </div>
       </aside>
 
       <div className="md:pl-60">
+        {demo && (
+          <div className="sticky top-0 z-30 flex items-center justify-center gap-3 bg-primary px-4 py-1.5 text-xs text-primary-foreground">
+            <span>Bản dùng thử: dữ liệu chỉ lưu trên trình duyệt này.</span>
+            <button type="button" onClick={signOut} className="font-semibold underline underline-offset-2">
+              Thoát
+            </button>
+          </div>
+        )}
         {!online && (
           <div className="sticky top-0 z-30 flex items-center justify-center gap-2 bg-amber-100 px-4 py-1.5 text-xs text-amber-900 md:hidden">
             <WifiOff className="size-3.5" /> Đang offline, dữ liệu sẽ đồng bộ khi có mạng
@@ -143,7 +153,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={signOut}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-muted"
           >
-            <LogOut className="size-4" /> Đăng xuất
+            <LogOut className="size-4" /> {signOutLabel}
           </button>
         </div>
       </Sheet>

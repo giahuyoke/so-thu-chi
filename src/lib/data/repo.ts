@@ -1,7 +1,5 @@
 "use client";
 
-import { collection, doc, getDocs, query, where } from "firebase/firestore";
-import { toast } from "sonner";
 import { buildAdjust } from "@/domain/adjust";
 import { planAddCategory, planMoveCategory, planUpdateCategory, type CategoryPatch, type NewCategoryInput } from "@/domain/categories";
 import { planRecompute } from "@/domain/recompute";
@@ -10,11 +8,11 @@ import { planAddSource, planUpdateSource, type NewSourceInput, type SourcePatch 
 import { isExpired } from "@/domain/trash";
 import type { Category, Debt, Member, Source, Transaction, TxData } from "@/domain/types";
 import { planCreate, planDelete, planPurge, planRestore, planUpdate, type Meta, type Write } from "@/domain/writes";
-import { applyWrites } from "@/lib/firebase/apply";
-import { firebaseAuth, firestore } from "@/lib/firebase/client";
+import { planSetup, type SetupSourceInput } from "@/domain/setup";
+import { getBackend, type CommitStatus } from "./backend";
 import { toDebt, toTransaction } from "./convert";
 
-export type CommitStatus = "synced" | "queued";
+export type { CommitStatus };
 
 export interface DebtInfo {
   person: string;
@@ -22,22 +20,19 @@ export interface DebtInfo {
 }
 
 function meta(): Meta {
-  const email = firebaseAuth().currentUser?.email;
-  if (!email) throw new Error("Chưa đăng nhập");
-  return { email, now: new Date() };
+  return { email: getBackend().email(), now: new Date() };
 }
 
-const newId = (col: string) => doc(collection(firestore(), col)).id;
+const newId = (col: string) => getBackend().newId(col);
 const opensDebt = (t: TxData["type"]) => t === "lend" || t === "borrow";
 
-export async function commit(writes: Write[]): Promise<CommitStatus> {
-  const pending = applyWrites(firestore(), writes);
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
-    pending.catch((e: Error) => toast.error(`Đồng bộ thất bại: ${e.message}`));
-    return "queued";
-  }
-  await pending;
-  return "synced";
+export function commit(writes: Write[]): Promise<CommitStatus> {
+  return getBackend().commit(writes);
+}
+
+/** Tạo nguồn tiền ban đầu và hạng mục mặc định (thiết lập lần đầu). */
+export function setupBook(sources: SetupSourceInput[]): Promise<CommitStatus> {
+  return commit(planSetup(sources));
 }
 
 export function createTx(data: TxData, debt?: DebtInfo): Promise<CommitStatus> {
@@ -56,8 +51,8 @@ export function updateTx(old: Transaction, next: TxData, debt?: DebtInfo): Promi
 }
 
 async function paymentsOf(debtId: string): Promise<Transaction[]> {
-  const snap = await getDocs(query(collection(firestore(), "transactions"), where("debtId", "==", debtId)));
-  return snap.docs.map(toTransaction).filter((t) => t.type === "collect" || t.type === "repay");
+  const docs = await getBackend().getQuery({ collection: "transactions", where: [["debtId", "==", debtId]] });
+  return docs.map(toTransaction).filter((t) => t.type === "collect" || t.type === "repay");
 }
 
 export async function deleteTx(tx: Transaction): Promise<CommitStatus> {
@@ -80,8 +75,8 @@ export function purgeTx(tx: Transaction): Promise<CommitStatus> {
 
 /** Xóa vĩnh viễn giao dịch đã ở thùng rác quá 30 ngày. Trả về số giao dịch đã xóa. */
 export async function purgeExpired(now: Date = new Date()): Promise<number> {
-  const snap = await getDocs(query(collection(firestore(), "transactions"), where("deletedAt", "!=", null)));
-  const expired = snap.docs.map(toTransaction).filter((t) => t.deletedAt && isExpired(t.deletedAt, now));
+  const docs = await getBackend().getQuery({ collection: "transactions", where: [["deletedAt", "!=", null]] });
+  const expired = docs.map(toTransaction).filter((t) => t.deletedAt && isExpired(t.deletedAt, now));
   if (expired.length) await commit(expired.flatMap(planPurge));
   return expired.length;
 }
@@ -128,15 +123,15 @@ export function updateMembers(members: Member[]): Promise<CommitStatus> {
 
 /** Đọc toàn bộ dữ liệu, tính lại số dư/thống kê/nợ và ghi phần khác biệt. Trả về danh sách thay đổi. */
 export async function runRecompute(): Promise<string[]> {
-  const db = firestore();
+  const b = getBackend();
   const [sources, debts, stats, txs] = await Promise.all(
-    ["sources", "debts", "stats", "transactions"].map((c) => getDocs(collection(db, c))),
+    ["sources", "debts", "stats", "transactions"].map((c) => b.getQuery({ collection: c })),
   );
   const { writes, changes } = planRecompute({
-    sources: sources.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Source, "id">) })),
-    debts: debts.docs.map(toDebt),
-    stats: Object.fromEntries(stats.docs.map((d) => [d.id, d.data()])),
-    txs: txs.docs.map(toTransaction),
+    sources: sources.map((d) => ({ id: d.id, ...(d.data as Omit<Source, "id">) })),
+    debts: debts.map(toDebt),
+    stats: Object.fromEntries(stats.map((d) => [d.id, d.data])),
+    txs: txs.map(toTransaction),
   });
   // Batch Firestore tối đa 500 thao tác; chia lô cho an toàn.
   for (let i = 0; i < writes.length; i += 400) await commit(writes.slice(i, i + 400));

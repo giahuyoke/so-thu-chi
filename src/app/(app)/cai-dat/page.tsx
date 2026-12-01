@@ -13,6 +13,8 @@ import { Input } from "@/components/ui/input";
 import type { Category, Member } from "@/domain/types";
 import { useData } from "@/lib/data/DataProvider";
 import { moveCategory, runRecompute, savedMessage, updateCategory, updateMembers } from "@/lib/data/repo";
+import { useAuth } from "@/lib/auth/AuthProvider";
+import { clearDemoData } from "@/lib/data/backend";
 import { useTheme, type ThemeChoice } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +32,7 @@ export default function SettingsPage() {
       <CategoriesCard />
       <AppearanceCard />
       <RecomputeCard />
+      <DemoCard />
     </div>
   );
 }
@@ -258,6 +261,37 @@ function RecomputeCard() {
         description="App sẽ đọc toàn bộ giao dịch và sửa các số liệu bị lệch. Việc này an toàn và không xóa giao dịch nào."
         confirmLabel="Tính lại"
         onConfirm={run}
+      />
+    </Card>
+  );
+}
+
+function DemoCard() {
+  const { mode } = useAuth();
+  const [confirming, setConfirming] = useState(false);
+  if (mode !== "demo") return null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Dữ liệu dùng thử</CardTitle>
+        <CardDescription>Xóa toàn bộ dữ liệu của bản dùng thử trên trình duyệt này để bắt đầu lại từ đầu.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button variant="outline" onClick={() => setConfirming(true)}>
+          Xóa dữ liệu dùng thử
+        </Button>
+      </CardContent>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title="Xóa dữ liệu dùng thử?"
+        description="Mọi nguồn tiền, giao dịch và khoản nợ của bản dùng thử sẽ bị xóa. Sổ thật không bị ảnh hưởng."
+        confirmLabel="Xóa"
+        destructive
+        onConfirm={() => {
+          clearDemoData();
+          window.location.reload();
+        }}
       />
     </Card>
   );

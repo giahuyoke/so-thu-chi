@@ -1,20 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  collection,
-  doc,
-  limit,
-  onSnapshot,
-  orderBy,
-  query,
-  where,
-  type Unsubscribe,
-} from "firebase/firestore";
-import { firestore } from "@/lib/firebase/client";
-import { toDebt, toTransaction } from "./convert";
 import type { DateRange } from "@/domain/dates";
 import type { AppConfig, Category, Debt, MonthStats, Source, Transaction } from "@/domain/types";
+import { getBackend, type Unsubscribe } from "./backend";
+import { toDebt, toTransaction } from "./convert";
+import type { DocResult, QuerySpec } from "./localStore";
 
 export interface Live<T> {
   data: T;
@@ -50,131 +41,95 @@ export function useSnapshot<T>(key: string | null, listen: Listen<T>, initial: T
   };
 }
 
+/** Truy vấn realtime qua backend hiện tại; key gồm cả chế độ (thật / dùng thử). */
+function useQuery<T>(key: string, spec: QuerySpec, map: (docs: DocResult[]) => T, initial: T): Live<T> {
+  const b = getBackend();
+  return useSnapshot<T>(`${b.mode}:${key}`, (next, fail) => b.listenQuery(spec, (docs) => next(map(docs)), fail), initial);
+}
+
+function useDoc<T>(path: string, initial: T): Live<T> {
+  const b = getBackend();
+  return useSnapshot<T>(`${b.mode}:doc:${path}`, (next, fail) => b.listenDoc(path, (d) => next((d as T) ?? initial), fail), initial);
+}
+
+function withId<T>(docs: DocResult[]): T[] {
+  return docs.map((d) => ({ id: d.id, ...d.data }) as T);
+}
+
 const byNewest = (a: Transaction, b: Transaction) =>
   b.date.localeCompare(a.date) || b.createdAt.getTime() - a.createdAt.getTime();
 
+const liveTxs = (docs: DocResult[]) => docs.map(toTransaction).filter((t) => !t.deletedAt).sort(byNewest);
+
 export function useSources(): Live<Source[]> {
-  return useSnapshot<Source[]>(
-    "sources",
-    (next, fail) =>
-      onSnapshot(
-        query(collection(firestore(), "sources"), orderBy("order")),
-        (s) => next(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Source)),
-        fail,
-      ),
-    NONE,
-  );
+  return useQuery("sources", { collection: "sources", orderBy: [["order", "asc"]] }, withId<Source>, NONE);
 }
 
 export function useCategories(): Live<Category[]> {
-  return useSnapshot<Category[]>(
-    "categories",
-    (next, fail) =>
-      onSnapshot(
-        query(collection(firestore(), "categories"), orderBy("order")),
-        (s) => next(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Category)),
-        fail,
-      ),
-    NONE,
-  );
+  return useQuery("categories", { collection: "categories", orderBy: [["order", "asc"]] }, withId<Category>, NONE);
 }
 
 export function useDebts(): Live<Debt[]> {
-  return useSnapshot<Debt[]>(
-    "debts",
-    (next, fail) =>
-      onSnapshot(query(collection(firestore(), "debts"), orderBy("date")), (s) => next(s.docs.map(toDebt)), fail),
-    NONE,
-  );
+  return useQuery("debts", { collection: "debts", orderBy: [["date", "asc"]] }, (d) => d.map(toDebt), NONE);
 }
 
 export function useConfig(): Live<AppConfig | null> {
-  return useSnapshot<AppConfig | null>(
-    "config",
-    (next, fail) => onSnapshot(doc(firestore(), "config/app"), (s) => next((s.data() as AppConfig) ?? null), fail),
-    null,
-  );
+  return useDoc<AppConfig | null>("config/app", null);
 }
 
 export function useMonthStats(month: string): Live<MonthStats | null> {
-  return useSnapshot<MonthStats | null>(
-    `stats/${month}`,
-    (next, fail) =>
-      onSnapshot(doc(firestore(), "stats", month), (s) => next((s.data() as MonthStats) ?? null), fail),
-    null,
-  );
+  return useDoc<MonthStats | null>(`stats/${month}`, null);
 }
 
 /** Giao dịch chưa xóa trong khoảng ngày, mới nhất trước. */
 export function useTransactions(range: DateRange): Live<Transaction[]> {
-  return useSnapshot<Transaction[]>(
+  return useQuery(
     `tx:${range.start}:${range.end}`,
-    (next, fail) =>
-      onSnapshot(
-        query(
-          collection(firestore(), "transactions"),
-          where("date", ">=", range.start),
-          where("date", "<=", range.end),
-          orderBy("date", "desc"),
-        ),
-        (s) => next(s.docs.map(toTransaction).filter((t) => !t.deletedAt).sort(byNewest)),
-        fail,
-      ),
+    {
+      collection: "transactions",
+      where: [["date", ">=", range.start], ["date", "<=", range.end]],
+      orderBy: [["date", "desc"]],
+    },
+    liveTxs,
     NONE,
   );
 }
 
 /** `n` giao dịch vừa nhập gần nhất (theo thời điểm nhập). */
 export function useRecentTransactions(n: number): Live<Transaction[]> {
-  return useSnapshot<Transaction[]>(
+  return useQuery(
     `recent:${n}`,
-    (next, fail) =>
-      onSnapshot(
-        query(collection(firestore(), "transactions"), orderBy("createdAt", "desc"), limit(n * 3)),
-        (s) => next(s.docs.map(toTransaction).filter((t) => !t.deletedAt).slice(0, n)),
-        fail,
-      ),
+    { collection: "transactions", orderBy: [["createdAt", "desc"]], limit: n * 3 },
+    (d) => d.map(toTransaction).filter((t) => !t.deletedAt).slice(0, n),
     NONE,
   );
 }
 
 export function useTrash(): Live<Transaction[]> {
-  return useSnapshot<Transaction[]>(
+  return useQuery(
     "trash",
-    (next, fail) =>
-      onSnapshot(
-        query(collection(firestore(), "transactions"), where("deletedAt", "!=", null), orderBy("deletedAt", "desc")),
-        (s) => next(s.docs.map(toTransaction)),
-        fail,
-      ),
+    { collection: "transactions", where: [["deletedAt", "!=", null]], orderBy: [["deletedAt", "desc"]] },
+    (d) => d.map(toTransaction),
     NONE,
   );
 }
 
 /** Giao dịch chưa xóa từ ngày `start` đến nay (dùng cho báo cáo). */
 export function useTransactionsFrom(start: string): Live<Transaction[]> {
-  return useSnapshot<Transaction[]>(
+  return useQuery(
     `txFrom:${start}`,
-    (next, fail) =>
-      onSnapshot(
-        query(collection(firestore(), "transactions"), where("date", ">=", start), orderBy("date", "desc")),
-        (s) => next(s.docs.map(toTransaction).filter((t) => !t.deletedAt).sort(byNewest)),
-        fail,
-      ),
+    { collection: "transactions", where: [["date", ">=", start]], orderBy: [["date", "desc"]] },
+    liveTxs,
     NONE,
   );
 }
 
 /** Mọi lần trả nợ (collect/repay) chưa xóa. */
 export function useDebtPayments(): Live<Transaction[]> {
-  return useSnapshot<Transaction[]>(
+  return useQuery(
     "debtPayments",
-    (next, fail) =>
-      onSnapshot(
-        query(collection(firestore(), "transactions"), where("type", "in", ["collect", "repay"])),
-        (s) => next(s.docs.map(toTransaction).filter((t) => !t.deletedAt).sort(byNewest)),
-        fail,
-      ),
+    { collection: "transactions", where: [["type", "in", ["collect", "repay"]]] },
+    liveTxs,
     NONE,
   );
 }
