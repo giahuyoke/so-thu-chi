@@ -83,3 +83,14 @@ export function formatMonthVN(month: string): string {
   const [y, m] = month.split("-");
   return `Tháng ${Number(m)}/${y}`;
 }
+
+/** Lời chào theo giờ Việt Nam. */
+export function greetingVN(now: Date = new Date()): string {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", hourCycle: "h23" }).format(now),
+  );
+  if (hour >= 4 && hour < 11) return "Chào buổi sáng";
+  if (hour >= 11 && hour < 14) return "Chào buổi trưa";
+  if (hour >= 14 && hour < 18) return "Chào buổi chiều";
+  return "Chào buổi tối";
+}

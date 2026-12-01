@@ -10,9 +10,10 @@ export type ThemeChoice = "light" | "dark" | "system";
 function read(): ThemeChoice {
   try {
     const v = localStorage.getItem(KEY);
-    return v === "light" || v === "dark" ? v : "system";
+    // Mặc định: Sáng.
+    return v === "dark" || v === "system" ? v : "light";
   } catch {
-    return "system";
+    return "light";
   }
 }
 
@@ -31,7 +32,7 @@ function subscribe(cb: () => void) {
 }
 
 export function useTheme(): [ThemeChoice, (choice: ThemeChoice) => void] {
-  const choice = useSyncExternalStore(subscribe, read, () => "system" as ThemeChoice);
+  const choice = useSyncExternalStore(subscribe, read, () => "light" as ThemeChoice);
 
   useEffect(() => {
     apply(choice);

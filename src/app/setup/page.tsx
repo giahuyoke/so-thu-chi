@@ -72,8 +72,9 @@ export default function SetupPage() {
   if (status !== "allowed") return null;
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-md">
+    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-background p-5">
+      <span className="pointer-events-none absolute -top-32 -left-24 size-80 rounded-full bg-primary/30" aria-hidden="true" />
+      <Card className="relative w-full max-w-md rounded-[28px] shadow-none ring-1 ring-border">
         <CardHeader>
           <CardTitle>Thiết lập lần đầu</CardTitle>
           <p className="text-sm text-muted-foreground">Nhập số dư hiện tại của từng nguồn tiền.</p>

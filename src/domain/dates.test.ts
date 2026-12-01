@@ -5,6 +5,7 @@ import {
   formatDateTimeVN,
   formatDateVN,
   formatMonthVN,
+  greetingVN,
   monthKey,
   monthRange,
   shiftMonth,
@@ -72,5 +73,15 @@ describe("shiftMonth", () => {
     expect(shiftMonth("2026-01", -1)).toBe("2025-12");
     expect(shiftMonth("2026-12", 1)).toBe("2027-01");
     expect(shiftMonth("2026-05", 0)).toBe("2026-05");
+  });
+});
+
+describe("greetingVN", () => {
+  it("chào theo giờ Việt Nam", () => {
+    expect(greetingVN(new Date("2026-12-01T01:00:00Z"))).toBe("Chào buổi sáng"); // 08:00
+    expect(greetingVN(new Date("2026-12-01T05:30:00Z"))).toBe("Chào buổi trưa"); // 12:30
+    expect(greetingVN(new Date("2026-12-01T09:00:00Z"))).toBe("Chào buổi chiều"); // 16:00
+    expect(greetingVN(new Date("2026-12-01T13:00:00Z"))).toBe("Chào buổi tối"); // 20:00
+    expect(greetingVN(new Date("2026-12-01T19:00:00Z"))).toBe("Chào buổi tối"); // 02:00
   });
 });
