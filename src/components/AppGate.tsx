@@ -2,8 +2,11 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { AppShell } from "@/components/shell/AppShell";
+import { TxEntryProvider } from "@/components/tx/TxEntryProvider";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { useSources } from "@/lib/data/hooks";
+import { DataProvider, useData } from "@/lib/data/DataProvider";
+import { purgeExpired } from "@/lib/data/repo";
 
 function FullScreenMessage({ children }: { children: ReactNode }) {
   return <div className="flex min-h-dvh items-center justify-center p-4 text-muted-foreground">{children}</div>;
@@ -18,19 +21,32 @@ export function AppGate({ children }: { children: ReactNode }) {
   }, [status, router]);
 
   if (status !== "allowed") return <FullScreenMessage>Đang tải…</FullScreenMessage>;
-  return <SetupGate>{children}</SetupGate>;
+  return (
+    <DataProvider>
+      <SetupGate>{children}</SetupGate>
+    </DataProvider>
+  );
 }
 
 function SetupGate({ children }: { children: ReactNode }) {
-  const sources = useSources();
+  const { sources, loading, error } = useData();
   const router = useRouter();
-  const needsSetup = !sources.loading && !sources.error && sources.data.length === 0;
+  const needsSetup = !loading && !error && sources.length === 0;
+  const ready = !loading && !error && !needsSetup;
 
   useEffect(() => {
     if (needsSetup) router.replace("/setup");
   }, [needsSetup, router]);
 
-  if (sources.error) return <FullScreenMessage>Không tải được dữ liệu: {sources.error.message}</FullScreenMessage>;
-  if (sources.loading || needsSetup) return <FullScreenMessage>Đang tải…</FullScreenMessage>;
-  return <>{children}</>;
+  useEffect(() => {
+    if (ready) purgeExpired().catch(() => {});
+  }, [ready]);
+
+  if (error) return <FullScreenMessage>Không tải được dữ liệu: {error.message}</FullScreenMessage>;
+  if (!ready) return <FullScreenMessage>Đang tải…</FullScreenMessage>;
+  return (
+    <TxEntryProvider>
+      <AppShell>{children}</AppShell>
+    </TxEntryProvider>
+  );
 }
