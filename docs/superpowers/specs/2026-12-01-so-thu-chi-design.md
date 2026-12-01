@@ -85,13 +85,13 @@ Một sổ duy nhất, collection ở cấp gốc.
 ### `config/app`
 ```
 allowedEmails: string[]
-members: { [email]: { name: string, color: string } }
+members: { email: string, name: string, color: string }[]   // mảng, tránh dấu chấm của email trong field path
 ```
 
 ### `sources/{id}`
 ```
 name, type: "bank" | "cash", openingBalance: number, balance: number,
-color, icon, order: number, archived: boolean, createdAt
+color, icon, order: number, archived: boolean
 ```
 
 ### `categories/{id}`
@@ -115,8 +115,9 @@ deletedAt?: timestamp, deletedBy?: email
 ```
 direction: "lend" | "borrow", person: string, principal: number, paid: number,
 date: "YYYY-MM-DD", dueDate?: "YYYY-MM-DD", note: string,
-status: "open" | "settled", deleted: boolean, createdBy, createdAt
+deleted: boolean, createdBy, createdAt
 ```
+Trạng thái (`open`/`settled`) không lưu mà tính khi đọc: còn lại = `principal − paid`.
 
 ### `stats/{YYYY-MM}`
 ```
@@ -131,7 +132,7 @@ byDay: { [DD]: { income: number, expense: number } }
 - Cập nhật số dư và tổng bằng `increment()` để hai người ghi đồng thời không đè nhau.
 - Logic "giao dịch → danh sách thay đổi" là **hàm thuần** (`computeEffects(tx) → deltas`), độc lập Firebase; hoàn tác = áp deltas đảo dấu.
 - Hai người cùng sửa một giao dịch: ai lưu sau thắng.
-- "Tính lại số dư": tính lại `sources.balance` (= `openingBalance` + tổng deltas), toàn bộ `stats`, `debts.paid`/`status` từ các giao dịch chưa xóa, ghi đè và báo phần chênh lệch đã sửa.
+- "Tính lại số dư": tính lại `sources.balance` (= `openingBalance` + tổng deltas), toàn bộ `stats`, `debts.paid` từ các giao dịch chưa xóa, ghi đè và báo phần chênh lệch đã sửa.
 
 ### Security Rules
 
